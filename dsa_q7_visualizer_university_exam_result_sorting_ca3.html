@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSA Q7 Visualizer — University Exam Result Sorting (CA3)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    .bar-transition {
+      transition: height 160ms ease, background-color 140ms ease, transform 140ms ease;
+    }
+    .code-line {
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+    .code-line.active {
+      background-color: #fef08a;
+      color: #854d0e;
+      font-weight: 600;
+      border-left: 3px solid #eab308;
+    }
+    .tab-btn.active {
+      background-color: #4f46e5;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(79, 70, 229, 0.3);
+    }
+    .tab-btn:not(.active) {
+      color: #475569;
+    }
+    .tab-btn:not(.active):hover {
+      background-color: #e2e8f0;
+      color: #0f172a;
+    }
+    .algo-pill.active {
+      background-color: #1e293b;
+      color: #ffffff;
+    }
+    .algo-pill:not(.active) {
+      background-color: #f1f5f9;
+      color: #334155;
+    }
+    .algo-pill:not(.active):hover {
+      background-color: #e2e8f0;
+    }
+    .viva-answer {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 240ms ease;
+    }
+    .viva-card.open .viva-answer {
+      max-height: 420px;
+    }
+    .viva-card.open .viva-chevron {
+      transform: rotate(180deg);
+    }
+    .viva-chevron {
+      transition: transform 200ms ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <!-- Toast notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg transition-all"></div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+          <i data-lucide="bar-chart-3" class="h-5 w-5"></i>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">Q7: University Exam Result Sorting Visualizer</h1>
+            <span class="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">CA3 · DSA</span>
+          </div>
+          <p class="text-xs text-slate-500">500 Student Records · Regularly Updated · Bubble, Insertion &amp; Selection Sort</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1 lg:flex-nowrap" aria-label="Main views">
+        <button id="tab-visualizer" data-tab="visualizer" class="tab-btn active flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+          <i data-lucide="play-circle" class="h-3.5 w-3.5"></i>
+          <span>Visualizer</span>
+        </button>
+        <button id="tab-benchmark" data-tab="benchmark" class="tab-btn flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+          <i data-lucide="gauge" class="h-3.5 w-3.5"></i>
+          <span>500-Record Benchmark</span>
+        </button>
+        <button id="tab-comparison" data-tab="comparison" class="tab-btn flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+          <i data-lucide="table-2" class="h-3.5 w-3.5"></i>
+          <span>Complexity</span>
+        </button>
+        <button id="tab-recommendation" data-tab="recommendation" class="tab-btn flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+          <i data-lucide="award" class="h-3.5 w-3.5"></i>
+          <span>Recommendation &amp; Viva</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-5 sm:px-6">
+    <!-- ==================== VIEW 1: INTERACTIVE VISUALIZER ==================== -->
+    <section id="view-visualizer" class="space-y-5">
+      <!-- Mode & Dataset Toolbar -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <!-- Mode Switch & Algorithm Picker -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-xl bg-slate-100 p-1">
+              <button id="mode-single" class="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 shadow-sm">Step-by-Step Mode</button>
+              <button id="mode-race" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900">Side-by-Side Race</button>
+            </div>
+            <div id="single-algo-picker" class="flex flex-wrap items-center gap-1.5">
+              <button data-algo="bubble" class="algo-pill rounded-lg px-3 py-1.5 text-xs font-semibold">Bubble Sort</button>
+              <button data-algo="insertion" class="algo-pill active rounded-lg px-3 py-1.5 text-xs font-semibold">Insertion Sort ★</button>
+              <button data-algo="selection" class="algo-pill rounded-lg px-3 py-1.5 text-xs font-semibold">Selection Sort</button>
+            </div>
+          </div>
+
+          <!-- Dataset Presets -->
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="preset-select" class="text-xs font-semibold text-slate-600">Dataset:</label>
+            <select id="preset-select" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none">
+              <option value="nearly" selected>Nearly Sorted (Regular Update · Q7)</option>
+              <option value="random">Random Exam Marks</option>
+              <option value="sorted">Already Sorted (Best Case)</option>
+              <option value="reverse">Reverse Sorted (Worst Case)</option>
+              <option value="ties">Duplicate Marks (Stability Test)</option>
+            </select>
+            <button id="btn-add-student" class="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200 hover:bg-emerald-100" title="Simulate a newly updated student record appended to a sorted list">
+              <i data-lucide="user-plus" class="h-3.5 w-3.5"></i>
+              <span>+1 Updated Record</span>
+            </button>
+            <button id="btn-shuffle" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              <i data-lucide="shuffle" class="h-3.5 w-3.5"></i>
+              <span>Regenerate</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Playback & Sliders Row -->
+        <div class="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 md:flex-row md:items-center md:justify-between">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-play" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700">
+              <i data-lucide="play" class="h-4 w-4"></i>
+              <span id="play-label">Play</span>
+            </button>
+            <button id="btn-step-back" class="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50" title="Previous step">
+              <i data-lucide="skip-back" class="h-3.5 w-3.5"></i>
+              <span>Back</span>
+            </button>
+            <button id="btn-step-fwd" class="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50" title="Next step">
+              <span>Step</span>
+              <i data-lucide="skip-forward" class="h-3.5 w-3.5"></i>
+            </button>
+            <button id="btn-reset" class="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
+              <span>Reset</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4">
+            <div class="flex items-center gap-2">
+              <label for="size-slider" class="text-xs font-semibold text-slate-600">Students: <span id="size-val" class="font-mono text-indigo-600">12</span></label>
+              <input id="size-slider" type="range" min="6" max="24" value="12" class="h-1.5 w-24 cursor-pointer accent-indigo-600" />
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="speed-slider" class="text-xs font-semibold text-slate-600">Speed: <span id="speed-val" class="font-mono text-indigo-600">1.0x</span></label>
+              <input id="speed-slider" type="range" min="1" max="5" step="1" value="3" class="h-1.5 w-24 cursor-pointer accent-indigo-600" />
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input id="custom-input" type="text" placeholder="e.g. 78, 45, 92, 61, 88" class="w-40 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none sm:w-44" />
+              <button id="btn-apply-custom" class="rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-700">Apply</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SINGLE ALGORITHM STAGE -->
+      <div id="stage-single" class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <!-- Left 8 cols: Bars + Metrics + Narration -->
+        <div class="space-y-4 lg:col-span-8">
+          <!-- Live Metric Cards -->
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+              <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Comparisons</div>
+              <div id="metric-comp" class="mt-1 font-mono text-2xl font-bold text-slate-900">0</div>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+              <div id="metric-swap-label" class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Shifts / Swaps</div>
+              <div id="metric-swap" class="mt-1 font-mono text-2xl font-bold text-indigo-600">0</div>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+              <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Pass / Outer Loop</div>
+              <div id="metric-pass" class="mt-1 font-mono text-2xl font-bold text-slate-900">0</div>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+              <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Step Progress</div>
+              <div id="metric-step" class="mt-1 font-mono text-lg font-bold text-emerald-600">0 / 0</div>
+            </div>
+          </div>
+
+          <!-- Bar Visualization Box -->
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 id="single-title" class="text-sm font-bold text-slate-900">Insertion Sort — Student Exam Marks (Ascending)</h2>
+              <div class="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-600">
+                <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-sm bg-slate-400"></span>Unsorted</span>
+                <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-sm bg-amber-400"></span>Comparing</span>
+                <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-sm bg-rose-500"></span>Swapping / Shifting</span>
+                <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-sm bg-purple-600"></span>Key / Min</span>
+                <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-sm bg-emerald-500"></span>Sorted</span>
+              </div>
+            </div>
+
+            <!-- Bars Container -->
+            <div id="bars-container" class="flex h-64 items-end justify-center gap-1.5 rounded-xl bg-slate-50 px-3 pb-3 pt-6 sm:h-72 sm:gap-2"></div>
+
+            <!-- Live Narration Bar -->
+            <div class="mt-3 flex items-start gap-2.5 rounded-xl bg-indigo-50/80 px-3.5 py-2.5 text-xs text-indigo-950 ring-1 ring-inset ring-indigo-100">
+              <i data-lucide="message-square-code" class="mt-0.5 h-4 w-4 shrink-0 text-indigo-600"></i>
+              <p id="step-narration" class="font-medium leading-relaxed">Press Play or Step to trace how student marks are arranged in ascending order.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 4 cols: Pseudocode + Algorithm Quick Card -->
+        <div class="space-y-4 lg:col-span-4">
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div class="mb-2 flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Live Pseudocode Trace</h3>
+              <span id="code-complexity-badge" class="rounded-md bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700">Best: O(n) · Avg: O(n²)</span>
+            </div>
+            <div id="pseudocode-box" class="space-y-0.5 rounded-xl bg-slate-50 p-2.5 font-mono text-xs text-slate-700"></div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">How It Works (Q7 Context)</h3>
+            <p id="algo-summary" class="mt-2 text-xs leading-relaxed text-slate-600"></p>
+            <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
+              <div class="rounded-lg bg-slate-50 p-2">
+                <span class="block text-[10px] font-semibold uppercase text-slate-400">Stability</span>
+                <span id="algo-stable" class="font-semibold text-slate-800">Stable</span>
+              </div>
+              <div class="rounded-lg bg-slate-50 p-2">
+                <span class="block text-[10px] font-semibold uppercase text-slate-400">Adaptive?</span>
+                <span id="algo-adaptive" class="font-semibold text-slate-800">Yes — O(n)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SIDE-BY-SIDE RACE STAGE -->
+      <div id="stage-race" class="hidden space-y-4">
+        <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-900">
+          <strong>Race Mode Active:</strong> All three simple sorting algorithms are running step-for-step on the exact same student marks dataset. Try switching the dataset to <strong>Nearly Sorted (Regular Update)</strong> and press <strong>Play</strong> to see why Insertion Sort finishes first!
+        </div>
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <!-- Bubble Race Card -->
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">Bubble Sort (Optimized)</h3>
+              <span id="race-status-bubble" class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">Ready</span>
+            </div>
+            <div id="race-bars-bubble" class="mt-3 flex h-44 items-end justify-center gap-1 rounded-xl bg-slate-50 px-2 pb-2 pt-4"></div>
+            <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-lg bg-slate-50 p-2">
+                <div class="text-[10px] font-semibold uppercase text-slate-400">Comps</div>
+                <div id="race-comp-bubble" class="font-mono text-sm font-bold text-slate-900">0</div>
+              </div>
+              <div class="rounded-lg bg-slate-50 p-2">
+                <div class="text-[10px] font-semibold uppercase text-slate-400">Swaps</div>
+                <div id="race-swap-bubble" class="font-mono text-sm font-bold text-rose-600">0</div>
+              </div>
+              <div class="rounded-lg bg-slate-50 p-2">
+                <div class="text-[10px] font-semibold uppercase text-slate-400">Steps</div>
+                <div id="race-step-bubble" class="font-mono text-sm font-bold text-indigo-600">0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Insertion Race Card -->
+          <div class="rounded-2xl border-2 border-indigo-400 bg-white p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-indigo-900">Insertion Sort ★</h3>
+              <span id="race-status-insertion" class="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">Ready</span>
+            </div>
+            <div id="race-bars-insertion" class="mt-3 flex h-44 items-end justify-center gap-1 rounded-xl bg-slate-50 px-2 pb-2 pt-4"></div>
+            <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-lg bg-slate-50 p-2">
+                <div class="text-[10px] font-semibold uppercase text-slate-400">Comps</div>
+                <div id="race-comp-insertion" class="font-mono text-sm font-bold text-slate-900">0</div>
+              </div>
+              <div class="rounded-lg bg-slate-50 p-2">
+                <div class="text-[10px] font-semibold uppercase text-slate-400">Shifts</div>
+                <div id="race-swap-insertion" class="font-mono text-sm font-bold text-emerald-600">0</div>
+              </div>
+              <div class="rounded-lg bg-slate-50 p-2">
+                <div class="text-[10px] font-semibold uppercase text-slate-400">Steps</div>
+                <div id="race-step-insertion" class="font-mono text-sm font-bold text-indigo-600">0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Selection Race Card -->
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">Selection Sort</h3>
+              <span id="race-status-selection" class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">Ready</span>
+            </div>
+            <div id="race-bars-selection" class="mt-3 flex h-44 items-end justify-center gap-1 rounded-xl bg-slate-50 px-2 pb-2 pt-4"></div>
+            <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-lg bg-slate-50 p-2">
+                <div class="text-[10px] font-semibold uppercase text-slate-400">Comps</div>
+                <div id="race-comp-selection" class="font-mono text-sm font-bold text-slate-900">0</div>
+              </div>
+              <div class="rounded-lg bg-slate-50 p-2">
+                <div class="text-[10px] font-semibold uppercase text-slate-400">Swaps</div>
+                <div id="race-swap-selection" class="font-mono text-sm font-bold text-amber-600">0</div>
+              </div>
+              <div class="rounded-lg bg-slate-50 p-2">
+                <div class="text-[10px] font-semibold uppercase text-slate-400">Steps</div>
+                <div id="race-step-selection" class="font-mono text-sm font-bold text-indigo-600">0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: 500-STUDENT LIVE BENCHMARK ==================== -->
+    <section id="view-benchmark" class="hidden space-y-5">
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Live 500-Student University Exam Dataset Benchmark</h2>
+            <p class="mt-0.5 text-xs text-slate-500">Executes real Bubble Sort, Insertion Sort, and Selection Sort in your browser on 500 generated student records.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="bench-scenario" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
+              <option value="updated" selected>Regular Update (485 sorted + 15 new/updated)</option>
+              <option value="random">Random Unordered (500 records)</option>
+              <option value="sorted">Already Sorted (500 records)</option>
+              <option value="reverse">Reverse Sorted (500 records)</option>
+            </select>
+            <button id="btn-run-bench" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700">
+              <i data-lucide="zap" class="h-4 w-4"></i>
+              <span>Run 500-Record Test</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Benchmark Winner Banner -->
+        <div id="bench-insight" class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs leading-relaxed text-emerald-900"></div>
+
+        <!-- 3 Result Cards -->
+        <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-slate-900">Bubble Sort (Optimized)</span>
+              <span class="rounded-md bg-slate-200 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700" id="b-time-bubble">0 ms</span>
+            </div>
+            <dl class="mt-3 space-y-1.5 text-xs">
+              <div class="flex justify-between"><dt class="text-slate-500">Comparisons</dt><dd class="font-mono font-bold text-slate-900" id="b-comp-bubble">0</dd></div>
+              <div class="flex justify-between"><dt class="text-slate-500">Swaps (3 writes each)</dt><dd class="font-mono font-bold text-rose-600" id="b-swap-bubble">0</dd></div>
+              <div class="flex justify-between"><dt class="text-slate-500">Total Array Writes</dt><dd class="font-mono font-semibold text-slate-700" id="b-write-bubble">0</dd></div>
+            </dl>
+          </div>
+
+          <div class="rounded-xl border-2 border-indigo-400 bg-indigo-50/40 p-4">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-indigo-950">Insertion Sort ★</span>
+              <span class="rounded-md bg-indigo-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-indigo-800" id="b-time-insertion">0 ms</span>
+            </div>
+            <dl class="mt-3 space-y-1.5 text-xs">
+              <div class="flex justify-between"><dt class="text-slate-600">Comparisons</dt><dd class="font-mono font-bold text-indigo-950" id="b-comp-insertion">0</dd></div>
+              <div class="flex justify-between"><dt class="text-slate-600">Shifts (1 write each)</dt><dd class="font-mono font-bold text-emerald-700" id="b-swap-insertion">0</dd></div>
+              <div class="flex justify-between"><dt class="text-slate-600">Total Array Writes</dt><dd class="font-mono font-semibold text-indigo-900" id="b-write-insertion">0</dd></div>
+            </dl>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-slate-900">Selection Sort</span>
+              <span class="rounded-md bg-slate-200 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700" id="b-time-selection">0 ms</span>
+            </div>
+            <dl class="mt-3 space-y-1.5 text-xs">
+              <div class="flex justify-between"><dt class="text-slate-500">Comparisons</dt><dd class="font-mono font-bold text-slate-900" id="b-comp-selection">0</dd></div>
+              <div class="flex justify-between"><dt class="text-slate-500">Swaps (3 writes each)</dt><dd class="font-mono font-bold text-amber-600" id="b-swap-selection">0</dd></div>
+              <div class="flex justify-between"><dt class="text-slate-500">Total Array Writes</dt><dd class="font-mono font-semibold text-slate-700" id="b-write-selection">0</dd></div>
+            </dl>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900">Actual Operations on 500 Student Records</h3>
+          <p class="mb-3 text-xs text-slate-500">Lower is better — notice how Insertion Sort drops dramatically on regularly updated data.</p>
+          <div class="relative h-72">
+            <canvas id="bench-ops-chart"></canvas>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900">Scaling Curve: Adaptive O(n) vs Quadratic O(n²)</h3>
+          <p class="mb-3 text-xs text-slate-500">Operations count from n = 50 up to n = 500 students (worst-case vs nearly-sorted).</p>
+          <div class="relative h-72">
+            <canvas id="bench-curve-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sample 500-Student Records Preview -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Sample Student Records (First 10 of 500 · Sorted Ascending by Marks)</h3>
+            <p class="text-xs text-slate-500">Demonstrates stable sorting: students with identical marks retain their original Roll Number order under Insertion Sort.</p>
+          </div>
+          <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">Verified: 500 / 500 Sorted</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+                <th class="px-3 py-2.5">Rank (Asc)</th>
+                <th class="px-3 py-2.5">Roll Number</th>
+                <th class="px-3 py-2.5">Student Name</th>
+                <th class="px-3 py-2.5">Marks (0–100)</th>
+                <th class="px-3 py-2.5">Grade</th>
+                <th class="px-3 py-2.5">Record Status</th>
+              </tr>
+            </thead>
+            <tbody id="sample-students-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: COMPLEXITY & COMPARATIVE ANALYSIS ==================== -->
+    <section id="view-comparison" class="hidden space-y-5">
+      <!-- Complexity Table -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 class="text-base font-bold text-slate-900">Time &amp; Space Complexity Comparison Table</h2>
+        <p class="mt-0.5 text-xs text-slate-500">Complete theoretical comparison aligned with CA3 Rubric: Performance &amp; Complexity Analysis (5 Marks).</p>
+        <div class="mt-4 overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-600">
+                <th class="px-4 py-3">Criterion</th>
+                <th class="px-4 py-3">Bubble Sort (Optimized)</th>
+                <th class="px-4 py-3 bg-indigo-50/70 text-indigo-900">Insertion Sort ★</th>
+                <th class="px-4 py-3">Selection Sort</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr>
+                <td class="px-4 py-3 font-semibold text-slate-800">Best-Case Time</td>
+                <td class="px-4 py-3 font-mono font-semibold text-emerald-700">O(n) <span class="font-sans text-xs font-normal text-slate-500">(with swapped flag)</span></td>
+                <td class="px-4 py-3 bg-indigo-50/40 font-mono font-bold text-emerald-700">O(n) <span class="font-sans text-xs font-normal text-slate-600">(already / nearly sorted)</span></td>
+                <td class="px-4 py-3 font-mono font-semibold text-rose-600">O(n²) <span class="font-sans text-xs font-normal text-slate-500">(always scans all)</span></td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-semibold text-slate-800">Average-Case Time</td>
+                <td class="px-4 py-3 font-mono text-amber-700">O(n²)</td>
+                <td class="px-4 py-3 bg-indigo-50/40 font-mono font-semibold text-amber-700">O(n²) <span class="font-sans text-xs font-normal text-slate-600">(smaller constant)</span></td>
+                <td class="px-4 py-3 font-mono text-amber-700">O(n²)</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-semibold text-slate-800">Worst-Case Time</td>
+                <td class="px-4 py-3 font-mono text-rose-600">O(n²)</td>
+                <td class="px-4 py-3 bg-indigo-50/40 font-mono text-rose-600">O(n²)</td>
+                <td class="px-4 py-3 font-mono text-rose-600">O(n²)</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-semibold text-slate-800">Auxiliary Space</td>
+                <td class="px-4 py-3 font-mono text-slate-700">O(1) — In-place</td>
+                <td class="px-4 py-3 bg-indigo-50/40 font-mono font-semibold text-slate-900">O(1) — In-place</td>
+                <td class="px-4 py-3 font-mono text-slate-700">O(1) — In-place</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-semibold text-slate-800">Stability</td>
+                <td class="px-4 py-3"><span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Stable</span></td>
+                <td class="px-4 py-3 bg-indigo-50/40"><span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Stable</span></td>
+                <td class="px-4 py-3"><span class="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800">Unstable</span></td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-semibold text-slate-800">Adaptive (Nearly Sorted)</td>
+                <td class="px-4 py-3">Yes (with early-exit flag, but still does 3-write swaps)</td>
+                <td class="px-4 py-3 bg-indigo-50/40 font-semibold text-indigo-900">Yes — Naturally adaptive &amp; online</td>
+                <td class="px-4 py-3 text-rose-700">No — Always n(n−1)/2 comparisons</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-3 font-semibold text-slate-800">Max Swaps / Writes</td>
+                <td class="px-4 py-3">O(n²) swaps (high write cost)</td>
+                <td class="px-4 py-3 bg-indigo-50/40">O(n²) shifts (1 write/shift; O(k) for k updates)</td>
+                <td class="px-4 py-3 font-semibold text-emerald-700">At most n − 1 swaps (O(n))</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3 Algorithm Explanation + Pros/Cons Cards -->
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <!-- Bubble Sort -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">1. Bubble Sort</h3>
+            <span class="rounded-lg bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-600">Adjacent Swaps</span>
+          </div>
+          <p class="mt-2 text-xs leading-relaxed text-slate-600">
+            Repeatedly compares adjacent student marks and swaps them if they are in the wrong order, causing the largest mark to "bubble" to the end of the array on each pass.
+          </p>
+          <div class="mt-3 space-y-2 text-xs">
+            <div class="rounded-xl bg-emerald-50/70 p-3">
+              <div class="font-semibold text-emerald-800">Advantages (Small / Updated Data)</div>
+              <ul class="mt-1 list-disc space-y-1 pl-4 text-emerald-900">
+                <li>Simple to implement and debug.</li>
+                <li>Stable — preserves Roll No order for tied marks.</li>
+                <li>Detects already-sorted arrays in O(n) with a swapped flag.</li>
+              </ul>
+            </div>
+            <div class="rounded-xl bg-rose-50/70 p-3">
+              <div class="font-semibold text-rose-800">Limitations</div>
+              <ul class="mt-1 list-disc space-y-1 pl-4 text-rose-900">
+                <li>Excessive adjacent swaps (3 memory writes per swap).</li>
+                <li>Slowest of the three in practice on random 500-record batches.</li>
+                <li>A small value near the end ("turtle") takes many passes to move left.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Insertion Sort -->
+        <div class="rounded-2xl border-2 border-indigo-400 bg-white p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-indigo-900">2. Insertion Sort ★</h3>
+            <span class="rounded-lg bg-indigo-100 px-2 py-0.5 font-mono text-xs font-semibold text-indigo-800">Recommended</span>
+          </div>
+          <p class="mt-2 text-xs leading-relaxed text-slate-600">
+            Builds the sorted result list one student at a time by taking the next record (key) and shifting larger sorted marks one position right until the key fits in its exact sorted slot.
+          </p>
+          <div class="mt-3 space-y-2 text-xs">
+            <div class="rounded-xl bg-emerald-50/70 p-3">
+              <div class="font-semibold text-emerald-800">Advantages (Small / Updated Data)</div>
+              <ul class="mt-1 list-disc space-y-1 pl-4 text-emerald-900">
+                <li><strong>Best for regular updates:</strong> runs in near-O(n) time on nearly sorted lists.</li>
+                <li><strong>Online algorithm:</strong> can insert new exam marks as they arrive.</li>
+                <li><strong>Stable &amp; In-place:</strong> preserves Roll No ties with O(1) memory.</li>
+                <li>Uses shifts (1 write) instead of 3-write swaps.</li>
+              </ul>
+            </div>
+            <div class="rounded-xl bg-rose-50/70 p-3">
+              <div class="font-semibold text-rose-800">Limitations</div>
+              <ul class="mt-1 list-disc space-y-1 pl-4 text-rose-900">
+                <li>Degrades to O(n²) on reverse-sorted or large (n &gt; 5,000) datasets.</li>
+                <li>Requires shifting many elements when a very low mark is added at the end.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selection Sort -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">3. Selection Sort</h3>
+            <span class="rounded-lg bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-600">Min-Finding</span>
+          </div>
+          <p class="mt-2 text-xs leading-relaxed text-slate-600">
+            Divides the array into sorted and unsorted regions, repeatedly scanning the entire unsorted portion to find the minimum mark and swapping it into the next sorted slot.
+          </p>
+          <div class="mt-3 space-y-2 text-xs">
+            <div class="rounded-xl bg-emerald-50/70 p-3">
+              <div class="font-semibold text-emerald-800">Advantages (Small / Updated Data)</div>
+              <ul class="mt-1 list-disc space-y-1 pl-4 text-emerald-900">
+                <li>Minimizes swaps: at most n − 1 swaps (499 for 500 students).</li>
+                <li>Useful only when memory writes are extremely expensive (e.g., EEPROM/Flash).</li>
+                <li>Predictable performance regardless of input order.</li>
+              </ul>
+            </div>
+            <div class="rounded-xl bg-rose-50/70 p-3">
+              <div class="font-semibold text-rose-800">Limitations</div>
+              <ul class="mt-1 list-disc space-y-1 pl-4 text-rose-900">
+                <li><strong>Not adaptive:</strong> always executes 124,750 comparisons for n = 500, even if already sorted!</li>
+                <li><strong>Unstable:</strong> long-distance swaps can scramble Roll No order for equal marks.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: RECOMMENDATION & VIVA PREP ==================== -->
+    <section id="view-recommendation" class="hidden space-y-5">
+      <!-- Final Recommendation Hero Card -->
+      <div class="rounded-2xl border-2 border-indigo-500 bg-gradient-to-br from-indigo-600 to-slate-900 p-6 text-white shadow-md">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide text-indigo-100">Q7 FINAL RECOMMENDATION</span>
+          <span class="rounded-full bg-emerald-400/20 px-3 py-1 text-xs font-semibold text-emerald-200">Optimal for 500 Regularly Updated Records</span>
+        </div>
+        <h2 class="mt-3 text-xl font-extrabold tracking-tight sm:text-2xl">Recommended Algorithm: Insertion Sort</h2>
+        <p class="mt-2 max-w-3xl text-sm leading-relaxed text-indigo-100">
+          Among Bubble Sort, Insertion Sort, and Selection Sort, <strong>Insertion Sort</strong> is the most suitable algorithm for processing 500 university examination records that are updated regularly.
+        </p>
+        <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="rounded-xl bg-white/10 p-3.5 backdrop-blur">
+            <div class="text-xs font-bold text-emerald-300">1. Adaptive O(n) Updates</div>
+            <p class="mt-1 text-xs text-indigo-100">When re-evaluation or late marks update an already-sorted list, Insertion Sort skips sorted sections in linear time.</p>
+          </div>
+          <div class="rounded-xl bg-white/10 p-3.5 backdrop-blur">
+            <div class="text-xs font-bold text-emerald-300">2. Stable Rank Ordering</div>
+            <p class="mt-1 text-xs text-indigo-100">Students with identical exam marks retain their original Roll Number order — unlike Selection Sort.</p>
+          </div>
+          <div class="rounded-xl bg-white/10 p-3.5 backdrop-blur">
+            <div class="text-xs font-bold text-emerald-300">3. Fast at Small n = 500</div>
+            <p class="mt-1 text-xs text-indigo-100">Minimal loop overhead and 1-write shifts make it 2–4× faster than Bubble Sort even on random batches.</p>
+          </div>
+          <div class="rounded-xl bg-white/10 p-3.5 backdrop-blur">
+            <div class="text-xs font-bold text-emerald-300">4. Online &amp; O(1) Space</div>
+            <p class="mt-1 text-xs text-indigo-100">Sorts in-place with zero extra memory and handles streaming/incremental mark entries directly.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- CA3 Viva Q&A Flashcards -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-4 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">CA3 Viva Preparation — Likely Examiner Questions</h3>
+            <p class="text-xs text-slate-500">Click any question to reveal a concise, rubric-ready answer for your presentation &amp; viva.</p>
+          </div>
+          <button id="btn-toggle-all-viva" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Expand All</button>
+        </div>
+        <div id="viva-list" class="space-y-2.5"></div>
+      </div>
+
+      <!-- CA3 Rubric Checklist -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h3 class="text-sm font-bold text-slate-900">CA3 Evaluation Rubric Alignment (15 Marks)</h3>
+        <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-900">Algorithm Selection &amp; Comparison</span>
+              <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">5 Marks</span>
+            </div>
+            <p class="mt-1.5 text-xs text-slate-600">Covers side-by-side race, stability test, advantages/limitations for small updated datasets, and Insertion Sort justification.</p>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-900">Performance &amp; Complexity Analysis</span>
+              <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">5 Marks</span>
+            </div>
+            <p class="mt-1.5 text-xs text-slate-600">Includes Best/Avg/Worst Big-O table, O(1) space analysis, plus live empirical 500-student benchmark charts.</p>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-900">Report &amp; Presentation / Viva</span>
+              <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">5 Marks</span>
+            </div>
+            <p class="mt-1.5 text-xs text-slate-600">Interactive live demonstration with pseudocode tracing, step narration, and viva Q&amp;A flashcards.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      // ==================== STATE ====================
+      const state = {
+        activeTab: 'visualizer',
+        mode: 'single', // 'single' | 'race'
+        algo: 'insertion', // 'bubble' | 'insertion' | 'selection'
+        preset: 'nearly',
+        size: 12,
+        speedLevel: 3, // 1..5
+        dataset: [],
+        // Single mode frames
+        frames: [],
+        frameIdx: 0,
+        // Race mode frames
+        raceFrames: { bubble: [], insertion: [], selection: [] },
+        raceIdx: 0,
+        playing: false,
+        timer: null,
+        benchCharts: { ops: null, curve: null },
+        vivaAllOpen: false
+      };
+
+      const SPEED_MS = { 1: 850, 2: 480, 3: 220, 4: 95, 5: 35 };
+      const SPEED_LABELS = { 1: '0.25x', 2: '0.5x', 3: '1.0x', 4: '2.5x', 5: '5.0x' };
+
+      const ALGO_INFO = {
+        bubble: {
+          name: 'Bubble Sort (Optimized)',
+          badge: 'Best: O(n) · Avg/Worst: O(n²)',
+          stable: 'Stable',
+          adaptive: 'Yes (with flag)',
+          swapLabel: 'Adjacent Swaps',
+          summary: 'Compares adjacent student records and swaps them if out of order. After each pass, the highest unsorted mark settles at the end. An early-exit flag stops immediately if a pass makes zero swaps.',
+          code: [
+            'for i = 0 to n - 2:',
+            '  swapped = false',
+            '  for j = 0 to n - 2 - i:',
+            '    if marks[j] > marks[j + 1]:',
+            '      swap(marks[j], marks[j + 1])',
+            '      swapped = true',
+            '  if not swapped: break // already sorted'
+          ]
+        },
+        insertion: {
+          name: 'Insertion Sort',
+          badge: 'Best: O(n) · Avg/Worst: O(n²)',
+          stable: 'Stable',
+          adaptive: 'Yes — Naturally O(n)',
+          swapLabel: 'Element Shifts',
+          summary: 'Maintains a sorted left prefix. Each new student record (key) is compared backward and larger marks are shifted right by one slot until the key is inserted in place — ideal for regularly updated exam lists.',
+          code: [
+            'for i = 1 to n - 1:',
+            '  key = marks[i]  // current student',
+            '  j = i - 1',
+            '  while j >= 0 and marks[j] > key:',
+            '    marks[j + 1] = marks[j] // shift right',
+            '    j = j - 1',
+            '  marks[j + 1] = key // insert in place'
+          ]
+        },
+        selection: {
+          name: 'Selection Sort',
+          badge: 'Best/Avg/Worst: O(n²)',
+          stable: 'Unstable',
+          adaptive: 'No — Always O(n²)',
+          swapLabel: 'Min Swaps',
+          summary: 'Scans the entire remaining unsorted portion on every pass to locate the minimum mark, then swaps it into position i. Performs at most n - 1 swaps, but always executes n(n - 1)/2 comparisons even if already sorted.',
+          code: [
+            'for i = 0 to n - 2:',
+            '  minIdx = i',
+            '  for j = i + 1 to n - 1:',
+            '    if marks[j] < marks[minIdx]:',
+            '      minIdx = j // new minimum found',
+            '  if minIdx != i:',
+            '    swap(marks[i], marks[minIdx])'
+          ]
+        }
+      };
+
+      const VIVA_QA = [
+        {
+          q: 'Why did you recommend Insertion Sort over Bubble Sort when both have O(n) best-case time complexity?',
+          a: 'Even though optimized Bubble Sort achieves O(n) on an already-sorted array, on a nearly-sorted or regularly updated dataset Insertion Sort performs far fewer comparisons and uses single-write element shifts instead of 3-write swaps. Insertion Sort is also an online algorithm, meaning it can insert newly arrived student marks directly into the sorted prefix.'
+        },
+        {
+          q: 'Selection Sort does at most n − 1 swaps (499 for 500 students). Why not choose Selection Sort?',
+          a: 'Selection Sort is non-adaptive: even if 495 out of 500 student records are already sorted, it still performs n(n−1)/2 = 124,750 comparisons every single time. It is also unstable, which can reorder students who have the exact same marks and break original Roll Number ordering.'
+        },
+        {
+          q: 'Why does stability matter in a University Examination Result Processing system?',
+          a: 'Many students receive identical marks (e.g., 78/100). A stable sort like Insertion Sort preserves their original relative order—such as ascending Roll Number or alphabetical order—so merit lists remain consistent and fair across updates.'
+        },
+        {
+          q: 'Is O(n²) acceptable for n = 500 student records?',
+          a: 'Yes, for n = 500, worst-case n² = 250,000 basic operations, which takes under 1–2 milliseconds in memory. Because the dataset is small and updated regularly (nearly sorted), Insertion Sort runs closer to O(n) (~500–3,000 operations), making its low constant factor and O(1) space very efficient.'
+        },
+        {
+          q: 'What if the university grows from 500 students to 50,000 students?',
+          a: 'For 50,000 unsorted records, O(n²) becomes ~2.5 billion operations and is too slow. We should transition to an O(n log n) stable algorithm like Merge Sort or Timsort (used in Python and Java), which actually uses Insertion Sort internally on small runs and naturally sorted segments.'
+        }
+      ];
+
+      // ==================== HELPERS ====================
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.add('hidden'), 2800);
+      }
+
+      function cloneArr(arr) {
+        return arr.map(item => ({ ...item }));
+      }
+
+      function generateDataset(preset, size) {
+        const arr = [];
+        for (let i = 0; i < size; i++) {
+          arr.push({
+            id: i + 1,
+            roll: 'R' + String(101 + i),
+            mark: Math.floor(Math.random() * 68) + 28 // 28..95
+          });
+        }
+        if (preset === 'sorted') {
+          arr.sort((a, b) => a.mark - b.mark);
+          arr.forEach((s, idx) => { s.roll = 'R' + String(101 + idx); });
+        } else if (preset === 'reverse') {
+          arr.sort((a, b) => b.mark - a.mark);
+          arr.forEach((s, idx) => { s.roll = 'R' + String(101 + idx); });
+        } else if (preset === 'nearly') {
+          arr.sort((a, b) => a.mark - b.mark);
+          arr.forEach((s, idx) => { s.roll = 'R' + String(101 + idx); });
+          // Perturb 2-3 records to simulate regular exam updates
+          const updates = Math.max(2, Math.floor(size * 0.2));
+          for (let k = 0; k < updates; k++) {
+            const idx = size - 1 - k;
+            if (idx >= 0) {
+              arr[idx].mark = Math.floor(Math.random() * 55) + 32;
+            }
+          }
+        } else if (preset === 'ties') {
+          const pool = [55, 68, 75, 82, 90];
+          arr.forEach((s, idx) => {
+            s.mark = pool[Math.floor(Math.random() * pool.length)];
+            s.roll = 'R' + String(101 + idx);
+          });
+        }
+        return arr;
+      }
+
+      // ==================== FRAME GENERATORS ====================
+      function buildBubbleFrames(initial) {
+        const a = cloneArr(initial);
+        const n = a.length;
+        const frames = [];
+        let comparisons = 0, swaps = 0, passes = 0;
+        const sortedSet = new Set();
+
+        frames.push({
+          arr: cloneArr(a), comparing: [], swapping: [], pivot: -1, sorted: [],
+          line: 0, comparisons, swaps, passes,
+          message: `Ready to sort ${n} student records using Optimized Bubble Sort.`
+        });
+
+        for (let i = 0; i < n - 1; i++) {
+          passes = i + 1;
+          let swapped = false;
+          for (let j = 0; j < n - 1 - i; j++) {
+            comparisons++;
+            frames.push({
+              arr: cloneArr(a), comparing: [j, j + 1], swapping: [], pivot: -1, sorted: [...sortedSet],
+              line: 3, comparisons, swaps, passes,
+              message: `Pass ${passes}: Comparing ${a[j].roll} (${a[j].mark}) and ${a[j + 1].roll} (${a[j + 1].mark}).`
+            });
+            if (a[j].mark > a[j + 1].mark) {
+              const tmp = a[j];
+              a[j] = a[j + 1];
+              a[j + 1] = tmp;
+              swaps++;
+              swapped = true;
+              frames.push({
+                arr: cloneArr(a), comparing: [], swapping: [j, j + 1], pivot: -1, sorted: [...sortedSet],
+                line: 4, comparisons, swaps, passes,
+                message: `Swapped! ${a[j + 1].roll} (${a[j + 1].mark}) bubbles right past ${a[j].roll} (${a[j].mark}).`
+              });
+            }
+          }
+          sortedSet.add(n - 1 - i);
+          if (!swapped) {
+            for (let k = 0; k < n; k++) sortedSet.add(k);
+            frames.push({
+              arr: cloneArr(a), comparing: [], swapping: [], pivot: -1, sorted: [...sortedSet],
+              line: 6, comparisons, swaps, passes,
+              message: `Early exit on Pass ${passes}: No swaps occurred — all ${n} student records are sorted!`
+            });
+            return frames;
+          }
+        }
+        for (let k = 0; k < n; k++) sortedSet.add(k);
+        frames.push({
+          arr: cloneArr(a), comparing: [], swapping: [], pivot: -1, sorted: [...sortedSet],
+          line: 0, comparisons, swaps, passes,
+          message: `Completed! Bubble Sort finished in ${comparisons} comparisons and ${swaps} swaps.`
+        });
+        return frames;
+      }
+
+      function buildInsertionFrames(initial) {
+        const a = cloneArr(initial);
+        const n = a.length;
+        const frames = [];
+        let comparisons = 0, swaps = 0, passes = 0;
+
+        frames.push({
+          arr: cloneArr(a), comparing: [], swapping: [], pivot: -1, sorted: [0],
+          line: 0, comparisons, swaps, passes,
+          message: `Ready to sort ${n} student records using Insertion Sort. First record ${a[0].roll} (${a[0].mark}) starts the sorted prefix.`
+        });
+
+        for (let i = 1; i < n; i++) {
+          passes = i;
+          const key = { ...a[i] };
+          const sortedNow = Array.from({ length: i }, (_, idx) => idx);
+          frames.push({
+            arr: cloneArr(a), comparing: [], swapping: [], pivot: i, sorted: sortedNow,
+            line: 1, comparisons, swaps, passes,
+            message: `Pass ${passes}: Picked key ${key.roll} (${key.mark} marks) to insert into the sorted left prefix.`
+          });
+
+          let j = i - 1;
+          while (j >= 0) {
+            comparisons++;
+            frames.push({
+              arr: cloneArr(a), comparing: [j], swapping: [], pivot: j + 1, sorted: sortedNow,
+              line: 3, comparisons, swaps, passes,
+              message: `Comparing ${a[j].roll} (${a[j].mark}) > key ${key.roll} (${key.mark})?`
+            });
+            if (a[j].mark > key.mark) {
+              a[j + 1] = { ...a[j] };
+              swaps++;
+              frames.push({
+                arr: cloneArr(a), comparing: [], swapping: [j + 1], pivot: j, sorted: sortedNow,
+                line: 4, comparisons, swaps, passes,
+                message: `Shifted ${a[j].roll} (${a[j].mark}) one position right to make room for ${key.roll} (${key.mark}).`
+              });
+              j--;
+            } else {
+              break;
+            }
+          }
+          a[j + 1] = key;
+          const nextSorted = Array.from({ length: i + 1 }, (_, idx) => idx);
+          frames.push({
+            arr: cloneArr(a), comparing: [], swapping: [], pivot: j + 1, sorted: nextSorted,
+            line: 6, comparisons, swaps, passes,
+            message: `Inserted ${key.roll} (${key.mark}) at index ${j + 1}. First ${i + 1} records are now sorted.`
+          });
+        }
+
+        frames.push({
+          arr: cloneArr(a), comparing: [], swapping: [], pivot: -1, sorted: Array.from({ length: n }, (_, k) => k),
+          line: 0, comparisons, swaps, passes,
+          message: `Completed! Insertion Sort finished in ${comparisons} comparisons and ${swaps} shifts.`
+        });
+        return frames;
+      }
+
+      function buildSelectionFrames(initial) {
+        const a = cloneArr(initial);
+        const n = a.length;
+        const frames = [];
+        let comparisons = 0, swaps = 0, passes = 0;
+        const sortedSet = new Set();
+
+        frames.push({
+          arr: cloneArr(a), comparing: [], swapping: [], pivot: -1, sorted: [],
+          line: 0, comparisons, swaps, passes,
+          message: `Ready to sort ${n} student records using Selection Sort.`
+        });
+
+        for (let i = 0; i < n - 1; i++) {
+          passes = i + 1;
+          let minIdx = i;
+          frames.push({
+            arr: cloneArr(a), comparing: [], swapping: [], pivot: minIdx, sorted: [...sortedSet],
+            line: 1, comparisons, swaps, passes,
+            message: `Pass ${passes}: Assuming minimum is ${a[minIdx].roll} (${a[minIdx].mark}) at index ${i}.`
+          });
+
+          for (let j = i + 1; j < n; j++) {
+            comparisons++;
+            frames.push({
+              arr: cloneArr(a), comparing: [j], swapping: [], pivot: minIdx, sorted: [...sortedSet],
+              line: 3, comparisons, swaps, passes,
+              message: `Scanning index ${j}: Comparing ${a[j].roll} (${a[j].mark}) with current min ${a[minIdx].roll} (${a[minIdx].mark}).`
+            });
+            if (a[j].mark < a[minIdx].mark) {
+              minIdx = j;
+              frames.push({
+                arr: cloneArr(a), comparing: [], swapping: [], pivot: minIdx, sorted: [...sortedSet],
+                line: 4, comparisons, swaps, passes,
+                message: `New minimum found: ${a[minIdx].roll} (${a[minIdx].mark}) at index ${minIdx}.`
+              });
+            }
+          }
+          if (minIdx !== i) {
+            const tmp = a[i];
+            a[i] = a[minIdx];
+            a[minIdx] = tmp;
+            swaps++;
+            frames.push({
+              arr: cloneArr(a), comparing: [], swapping: [i, minIdx], pivot: -1, sorted: [...sortedSet],
+              line: 6, comparisons, swaps, passes,
+              message: `Swapped minimum ${a[i].roll} (${a[i].mark}) into sorted position ${i}.`
+            });
+          }
+          sortedSet.add(i);
+        }
+        sortedSet.add(n - 1);
+        frames.push({
+          arr: cloneArr(a), comparing: [], swapping: [], pivot: -1, sorted: [...sortedSet],
+          line: 0, comparisons, swaps, passes,
+          message: `Completed! Selection Sort finished in ${comparisons} comparisons and ${swaps} swaps.`
+        });
+        return frames;
+      }
+
+      // ==================== RENDERING ====================
+      function renderBars(containerId, frame, compact = false) {
+        const container = document.getElementById(containerId);
+        const arr = frame.arr;
+        const maxMark = 100;
+        const n = arr.length;
+
+        container.innerHTML = arr.map((item, idx) => {
+          const pct = Math.max(14, Math.round((item.mark / maxMark) * 100));
+          let color = 'bg-slate-400';
+          if (frame.swapping.includes(idx)) color = 'bg-rose-500';
+          else if (frame.pivot === idx) color = 'bg-purple-600';
+          else if (frame.comparing.includes(idx)) color = 'bg-amber-400';
+          else if (frame.sorted.includes(idx)) color = 'bg-emerald-500';
+
+          const showLabels = !compact && n <= 18;
+          return `
+            <div class="flex h-full flex-1 flex-col items-center justify-end">
+              ${showLabels ? `<span class="mb-1 font-mono text-[10px] font-bold text-slate-700">${item.mark}</span>` : ''}
+              <div class="bar-transition w-full max-w-[36px] rounded-t-md ${color}" style="height: ${pct}%" title="${item.roll}: ${item.mark} marks"></div>
+              ${showLabels ? `<span class="mt-1 font-mono text-[9px] text-slate-400">${item.roll}</span>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderPseudocode(algo, activeLine) {
+        const info = ALGO_INFO[algo];
+        const box = document.getElementById('pseudocode-box');
+        box.innerHTML = info.code.map((line, idx) => {
+          const cls = idx === activeLine ? 'code-line active' : 'code-line';
+          return `<div class="${cls} rounded px-2 py-1 whitespace-pre">${line}</div>`;
+        }).join('');
+      }
+
+      function renderSingleState() {
+        const frame = state.frames[state.frameIdx];
+        if (!frame) return;
+        const info = ALGO_INFO[state.algo];
+        document.getElementById('single-title').textContent = `${info.name} — Student Exam Marks (Ascending)`;
+        document.getElementById('metric-swap-label').textContent = info.swapLabel;
+        document.getElementById('code-complexity-badge').textContent = info.badge;
+        document.getElementById('algo-summary').textContent = info.summary;
+        document.getElementById('algo-stable').textContent = info.stable;
+        document.getElementById('algo-adaptive').textContent = info.adaptive;
+
+        document.getElementById('metric-comp').textContent = frame.comparisons;
+        document.getElementById('metric-swap').textContent = frame.swaps;
+        document.getElementById('metric-pass').textContent = frame.passes;
+        document.getElementById('metric-step').textContent = `${state.frameIdx} / ${state.frames.length - 1}`;
+        document.getElementById('step-narration').textContent = frame.message;
+
+        renderBars('bars-container', frame, false);
+        renderPseudocode(state.algo, frame.line);
+      }
+
+      function renderRaceState() {
+        ['bubble', 'insertion', 'selection'].forEach(algo => {
+          const frames = state.raceFrames[algo];
+          const idx = Math.min(state.raceIdx, frames.length - 1);
+          const frame = frames[idx];
+          if (!frame) return;
+          renderBars(`race-bars-${algo}`, frame, true);
+          document.getElementById(`race-comp-${algo}`).textContent = frame.comparisons;
+          document.getElementById(`race-swap-${algo}`).textContent = frame.swaps;
+          document.getElementById(`race-step-${algo}`).textContent = `${idx}/${frames.length - 1}`;
+          const badge = document.getElementById(`race-status-${algo}`);
+          if (idx >= frames.length - 1) {
+            badge.textContent = 'Finished!';
+            badge.className = 'rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800';
+          } else if (state.raceIdx > 0) {
+            badge.textContent = 'Running...';
+            badge.className = 'rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800';
+          } else {
+            badge.textContent = 'Ready';
+            badge.className = 'rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600';
+          }
+        });
+      }
+
+      function rebuildFrames() {
+        stopPlayback();
+        state.frames = state.algo === 'bubble'
+          ? buildBubbleFrames(state.dataset)
+          : state.algo === 'insertion'
+            ? buildInsertionFrames(state.dataset)
+            : buildSelectionFrames(state.dataset);
+        state.frameIdx = 0;
+
+        state.raceFrames = {
+          bubble: buildBubbleFrames(state.dataset),
+          insertion: buildInsertionFrames(state.dataset),
+          selection: buildSelectionFrames(state.dataset)
+        };
+        state.raceIdx = 0;
+
+        renderSingleState();
+        renderRaceState();
+      }
+
+      function stopPlayback() {
+        state.playing = false;
+        if (state.timer) {
+          clearInterval(state.timer);
+          state.timer = null;
+        }
+        document.getElementById('play-label').textContent = 'Play';
+      }
+
+      function stepForward() {
+        if (state.mode === 'single') {
+          if (state.frameIdx < state.frames.length - 1) {
+            state.frameIdx++;
+            renderSingleState();
+            return true;
+          }
+          return false;
+        } else {
+          const maxLen = Math.max(
+            state.raceFrames.bubble.length,
+            state.raceFrames.insertion.length,
+            state.raceFrames.selection.length
+          );
+          if (state.raceIdx < maxLen - 1) {
+            state.raceIdx++;
+            renderRaceState();
+            return true;
+          }
+          return false;
+        }
+      }
+
+      function stepBackward() {
+        stopPlayback();
+        if (state.mode === 'single') {
+          if (state.frameIdx > 0) {
+            state.frameIdx--;
+            renderSingleState();
+          }
+        } else {
+          if (state.raceIdx > 0) {
+            state.raceIdx--;
+            renderRaceState();
+          }
+        }
+      }
+
+      function startPlayback() {
+        if (state.playing) {
+          stopPlayback();
+          return;
+        }
+        // If at end, restart
+        if (state.mode === 'single' && state.frameIdx >= state.frames.length - 1) {
+          state.frameIdx = 0;
+        }
+        const maxRace = Math.max(
+          state.raceFrames.bubble.length,
+          state.raceFrames.insertion.length,
+          state.raceFrames.selection.length
+        );
+        if (state.mode === 'race' && state.raceIdx >= maxRace - 1) {
+          state.raceIdx = 0;
+        }
+
+        state.playing = true;
+        document.getElementById('play-label').textContent = 'Pause';
+        state.timer = setInterval(() => {
+          const moved = stepForward();
+          if (!moved) {
+            stopPlayback();
+          }
+        }, SPEED_MS[state.speedLevel]);
+      }
+
+      // ==================== 500-STUDENT BENCHMARK ====================
+      const FIRST_NAMES = ['Aarav', 'Diya', 'Rohan', 'Ananya', 'Karthik', 'Meera', 'Vikram', 'Sneha', 'Arjun', 'Priya', 'Siddharth', 'Kavya', 'Nikhil', 'Pooja', 'Rahul', 'Neha'];
+      const LAST_NAMES = ['Sharma', 'Reddy', 'Patel', 'Nair', 'Iyer', 'Verma', 'Kulkarni', 'Rao', 'Menon', 'Gupta', 'Desai', 'Joshi'];
+
+      function create500Students(scenario) {
+        const list = [];
+        for (let i = 0; i < 500; i++) {
+          const name = FIRST_NAMES[i % FIRST_NAMES.length] + ' ' + LAST_NAMES[(i * 3) % LAST_NAMES.length];
+          list.push({
+            roll: '2026CS' + String(i + 1).padStart(3, '0'),
+            name,
+            mark: Math.floor(Math.random() * 66) + 35, // 35..100
+            status: 'Existing'
+          });
+        }
+        if (scenario === 'sorted') {
+          list.sort((a, b) => a.mark - b.mark);
+          list.forEach((s, i) => { s.roll = '2026CS' + String(i + 1).padStart(3, '0'); });
+        } else if (scenario === 'reverse') {
+          list.sort((a, b) => b.mark - a.mark);
+          list.forEach((s, i) => { s.roll = '2026CS' + String(i + 1).padStart(3, '0'); });
+        } else if (scenario === 'updated') {
+          // 485 sorted + 15 newly updated/added records at the end (exact Q7 scenario)
+          const base = list.slice(0, 485).sort((a, b) => a.mark - b.mark);
+          const newlyAdded = list.slice(485).map(s => ({ ...s, status: 'Updated' }));
+          const merged = base.concat(newlyAdded);
+          merged.forEach((s, i) => { s.roll = '2026CS' + String(i + 1).padStart(3, '0'); });
+          return merged;
+        }
+        return list;
+      }
+
+      function benchBubble(src) {
+        const a = src.map(x => ({ ...x }));
+        let comps = 0, swaps = 0;
+        const t0 = performance.now();
+        for (let i = 0; i < a.length - 1; i++) {
+          let swapped = false;
+          for (let j = 0; j < a.length - 1 - i; j++) {
+            comps++;
+            if (a[j].mark > a[j + 1].mark) {
+              const t = a[j]; a[j] = a[j + 1]; a[j + 1] = t;
+              swaps++;
+              swapped = true;
+            }
+          }
+          if (!swapped) break;
+        }
+        const ms = performance.now() - t0;
+        return { comps, swaps, writes: swaps * 3, ms, sorted: a };
+      }
+
+      function benchInsertion(src) {
+        const a = src.map(x => ({ ...x }));
+        let comps = 0, shifts = 0;
+        const t0 = performance.now();
+        for (let i = 1; i < a.length; i++) {
+          const key = a[i];
+          let j = i - 1;
+          while (j >= 0) {
+            comps++;
+            if (a[j].mark > key.mark) {
+              a[j + 1] = a[j];
+              shifts++;
+              j--;
+            } else {
+              break;
+            }
+          }
+          a[j + 1] = key;
+        }
+        const ms = performance.now() - t0;
+        return { comps, swaps: shifts, writes: shifts + (a.length - 1), ms, sorted: a };
+      }
+
+      function benchSelection(src) {
+        const a = src.map(x => ({ ...x }));
+        let comps = 0, swaps = 0;
+        const t0 = performance.now();
+        for (let i = 0; i < a.length - 1; i++) {
+          let minIdx = i;
+          for (let j = i + 1; j < a.length; j++) {
+            comps++;
+            if (a[j].mark < a[minIdx].mark) minIdx = j;
+          }
+          if (minIdx !== i) {
+            const t = a[i]; a[i] = a[minIdx]; a[minIdx] = t;
+            swaps++;
+          }
+        }
+        const ms = performance.now() - t0;
+        return { comps, swaps, writes: swaps * 3, ms, sorted: a };
+      }
+
+      function gradeFor(m) {
+        if (m >= 90) return 'A+';
+        if (m >= 80) return 'A';
+        if (m >= 70) return 'B+';
+        if (m >= 60) return 'B';
+        if (m >= 50) return 'C';
+        return 'D';
+      }
+
+      function runBenchmark() {
+        const scenario = document.getElementById('bench-scenario').value;
+        const students = create500Students(scenario);
+        const rB = benchBubble(students);
+        const rI = benchInsertion(students);
+        const rS = benchSelection(students);
+
+        document.getElementById('b-comp-bubble').textContent = rB.comps.toLocaleString();
+        document.getElementById('b-swap-bubble').textContent = rB.swaps.toLocaleString();
+        document.getElementById('b-write-bubble').textContent = rB.writes.toLocaleString();
+        document.getElementById('b-time-bubble').textContent = rB.ms.toFixed(2) + ' ms';
+
+        document.getElementById('b-comp-insertion').textContent = rI.comps.toLocaleString();
+        document.getElementById('b-swap-insertion').textContent = rI.swaps.toLocaleString();
+        document.getElementById('b-write-insertion').textContent = rI.writes.toLocaleString();
+        document.getElementById('b-time-insertion').textContent = rI.ms.toFixed(2) + ' ms';
+
+        document.getElementById('b-comp-selection').textContent = rS.comps.toLocaleString();
+        document.getElementById('b-swap-selection').textContent = rS.swaps.toLocaleString();
+        document.getElementById('b-write-selection').textContent = rS.writes.toLocaleString();
+        document.getElementById('b-time-selection').textContent = rS.ms.toFixed(2) + ' ms';
+
+        const ratio = rI.comps > 0 ? (rS.comps / rI.comps).toFixed(1) : '1.0';
+        const insightEl = document.getElementById('bench-insight');
+        if (scenario === 'updated') {
+          insightEl.innerHTML = `<strong>Q7 Regular-Update Result (500 records):</strong> Insertion Sort needed only <strong>${rI.comps.toLocaleString()} comparisons</strong> compared to Selection Sort's <strong>${rS.comps.toLocaleString()}</strong> (${ratio}× fewer comparisons!) and Bubble Sort's <strong>${rB.comps.toLocaleString()}</strong>. This directly proves why Insertion Sort excels on regularly updated exam datasets.`;
+        } else if (scenario === 'sorted') {
+          insightEl.innerHTML = `<strong>Best-Case Result (Already Sorted):</strong> Both Insertion Sort and Optimized Bubble Sort completed in <strong>${rI.comps.toLocaleString()} comparisons</strong> (O(n)), while Selection Sort still wasted <strong>${rS.comps.toLocaleString()} comparisons</strong> (O(n²)).`;
+        } else if (scenario === 'reverse') {
+          insightEl.innerHTML = `<strong>Worst-Case Result (Reverse Sorted):</strong> All three perform ~124,750 comparisons (O(n²)). Selection Sort minimizes swaps (${rS.swaps.toLocaleString()}), whereas Insertion Sort uses fewer writes than Bubble Sort (${rI.writes.toLocaleString()} vs ${rB.writes.toLocaleString()}).`;
+        } else {
+          insightEl.innerHTML = `<strong>Random Unordered Batch (500 records):</strong> Insertion Sort required <strong>${rI.comps.toLocaleString()} comparisons</strong> — roughly half of Bubble Sort (${rB.comps.toLocaleString()}) and Selection Sort (${rS.comps.toLocaleString()}) — while remaining stable and in-place.`;
+        }
+
+        // Render sample 10 records from Insertion Sort output
+        const tbody = document.getElementById('sample-students-tbody');
+        tbody.innerHTML = rI.sorted.slice(0, 10).map((s, idx) => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 font-mono text-slate-500">#${idx + 1}</td>
+            <td class="px-3 py-2 font-mono font-semibold text-slate-800">${s.roll}</td>
+            <td class="px-3 py-2 text-slate-700">${s.name}</td>
+            <td class="px-3 py-2 font-mono font-bold text-indigo-700">${s.mark}</td>
+            <td class="px-3 py-2"><span class="rounded bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">${gradeFor(s.mark)}</span></td>
+            <td class="px-3 py-2">
+              <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.status === 'Updated' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">${s.status}</span>
+            </td>
+          </tr>
+        `).join('');
+
+        // Update Chart 1: Operations Count
+        if (typeof Chart !== 'undefined') {
+          const ctxOps = document.getElementById('bench-ops-chart').getContext('2d');
+          if (state.benchCharts.ops) state.benchCharts.ops.destroy();
+          state.benchCharts.ops = new Chart(ctxOps, {
+            type: 'bar',
+            data: {
+              labels: ['Bubble Sort (Opt)', 'Insertion Sort ★', 'Selection Sort'],
+              datasets: [
+                {
+                  label: 'Comparisons',
+                  data: [rB.comps, rI.comps, rS.comps],
+                  backgroundColor: ['#64748b', '#4f46e5', '#f59e0b'],
+                  borderRadius: 6
+                },
+                {
+                  label: 'Swaps / Shifts',
+                  data: [rB.swaps, rI.swaps, rS.swaps],
+                  backgroundColor: ['#f43f5e', '#10b981', '#cbd5e1'],
+                  borderRadius: 6
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: 'top', labels: { font: { family: 'Inter', size: 11 } } }
+              },
+              scales: {
+                y: { beginAtZero: true, ticks: { font: { family: 'JetBrains Mono', size: 10 } } },
+                x: { ticks: { font: { family: 'Inter', size: 11, weight: '600' } } }
+              }
+            }
+          });
+
+          // Chart 2: Scaling Curve (once)
+          if (!state.benchCharts.curve) {
+            const sizes = [50, 100, 200, 300, 400, 500];
+            const ctxCurve = document.getElementById('bench-curve-chart').getContext('2d');
+            state.benchCharts.curve = new Chart(ctxCurve, {
+              type: 'line',
+              data: {
+                labels: sizes.map(n => `n=${n}`),
+                datasets: [
+                  {
+                    label: 'Selection / Worst-Case O(n²)',
+                    data: sizes.map(n => Math.round((n * (n - 1)) / 2)),
+                    borderColor: '#ef4444',
+                    backgroundColor: 'rgba(239,68,68,0.08)',
+                    fill: true,
+                    tension: 0.3
+                  },
+                  {
+                    label: 'Insertion Sort Avg (~n²/4)',
+                    data: sizes.map(n => Math.round((n * n) / 4)),
+                    borderColor: '#f59e0b',
+                    borderDash: [5, 4],
+                    tension: 0.3
+                  },
+                  {
+                    label: 'Insertion Sort Regularly Updated (~4n)',
+                    data: sizes.map(n => n * 4),
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16,185,129,0.12)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.3
+                  }
+                ]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: { position: 'top', labels: { font: { family: 'Inter', size: 11 } } }
+                },
+                scales: {
+                  y: { beginAtZero: true, ticks: { font: { family: 'JetBrains Mono', size: 10 } } },
+                  x: { ticks: { font: { family: 'JetBrains Mono', size: 11 } } }
+                }
+              }
+            });
+          }
+        }
+      }
+
+      // ==================== VIVA FLASHCARDS ====================
+      function renderViva() {
+        const list = document.getElementById('viva-list');
+        list.innerHTML = VIVA_QA.map((item, idx) => `
+          <div class="viva-card rounded-xl border border-slate-200 bg-slate-50/70" data-viva-idx="${idx}">
+            <button type="button" class="viva-toggle flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs font-semibold text-slate-900 sm:text-sm">
+              <span>Q${idx + 1}. ${item.q}</span>
+              <i data-lucide="chevron-down" class="viva-chevron h-4 w-4 shrink-0 text-slate-500"></i>
+            </button>
+            <div class="viva-answer px-4">
+              <p class="pb-3.5 text-xs leading-relaxed text-slate-600 sm:text-sm">${item.a}</p>
+            </div>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('.viva-toggle').forEach(btn => {
+          btn.addEventListener('click', () => {
+            btn.closest('.viva-card').classList.toggle('open');
+          });
+        });
+      }
+
+      // ==================== NAVIGATION & EVENTS ====================
+      function switchTab(tabName) {
+        stopPlayback();
+        state.activeTab = tabName;
+        ['visualizer', 'benchmark', 'comparison', 'recommendation'].forEach(t => {
+          document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+          document.getElementById(`tab-${t}`).classList.toggle('active', t === tabName);
+        });
+        if (tabName === 'benchmark') {
+          runBenchmark();
+        }
+      }
+
+      function setMode(mode) {
+        stopPlayback();
+        state.mode = mode;
+        const isSingle = mode === 'single';
+        document.getElementById('stage-single').classList.toggle('hidden', !isSingle);
+        document.getElementById('stage-race').classList.toggle('hidden', isSingle);
+        document.getElementById('single-algo-picker').classList.toggle('hidden', !isSingle);
+
+        const btnS = document.getElementById('mode-single');
+        const btnR = document.getElementById('mode-race');
+        btnS.className = isSingle
+          ? 'rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 shadow-sm'
+          : 'rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900';
+        btnR.className = !isSingle
+          ? 'rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 shadow-sm'
+          : 'rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900';
+      }
+
+      function init() {
+        // Tab buttons
+        document.querySelectorAll('[data-tab]').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Mode switch
+        document.getElementById('mode-single').addEventListener('click', () => setMode('single'));
+        document.getElementById('mode-race').addEventListener('click', () => setMode('race'));
+
+        // Algorithm selector
+        document.querySelectorAll('[data-algo]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.algo = btn.dataset.algo;
+            document.querySelectorAll('[data-algo]').forEach(b => b.classList.toggle('active', b.dataset.algo === state.algo));
+            rebuildFrames();
+          });
+        });
+
+        // Preset selector
+        document.getElementById('preset-select').addEventListener('change', (e) => {
+          state.preset = e.target.value;
+          state.dataset = generateDataset(state.preset, state.size);
+          rebuildFrames();
+        });
+
+        // +1 Updated Record button
+        document.getElementById('btn-add-student').addEventListener('click', () => {
+          stopPlayback();
+          // Sort current dataset first, then append 1 newly evaluated student mark
+          const sortedBase = cloneArr(state.dataset).sort((a, b) => a.mark - b.mark);
+          if (sortedBase.length >= 24) sortedBase.pop();
+          const newMark = Math.floor(Math.random() * 50) + 32;
+          const nextNum = 101 + sortedBase.length;
+          sortedBase.push({ id: nextNum, roll: 'NEW' + nextNum, mark: newMark });
+          state.dataset = sortedBase;
+          state.size = sortedBase.length;
+          document.getElementById('size-slider').value = state.size;
+          document.getElementById('size-val').textContent = state.size;
+          rebuildFrames();
+          showToast(`Added newly updated record NEW${nextNum} (${newMark} marks) to sorted list!`);
+        });
+
+        // Regenerate
+        document.getElementById('btn-shuffle').addEventListener('click', () => {
+          state.dataset = generateDataset(state.preset, state.size);
+          rebuildFrames();
+        });
+
+        // Playback controls
+        document.getElementById('btn-play').addEventListener('click', startPlayback);
+        document.getElementById('btn-step-fwd').addEventListener('click', () => { stopPlayback(); stepForward(); });
+        document.getElementById('btn-step-back').addEventListener('click', stepBackward);
+        document.getElementById('btn-reset').addEventListener('click', () => {
+          stopPlayback();
+          state.frameIdx = 0;
+          state.raceIdx = 0;
+          renderSingleState();
+          renderRaceState();
+        });
+
+        // Sliders
+        document.getElementById('size-slider').addEventListener('input', (e) => {
+          state.size = Number(e.target.value);
+          document.getElementById('size-val').textContent = state.size;
+          state.dataset = generateDataset(state.preset, state.size);
+          rebuildFrames();
+        });
+
+        document.getElementById('speed-slider').addEventListener('input', (e) => {
+          state.speedLevel = Number(e.target.value);
+          document.getElementById('speed-val').textContent = SPEED_LABELS[state.speedLevel];
+          if (state.playing) {
+            stopPlayback();
+            startPlayback();
+          }
+        });
+
+        // Custom marks input
+        document.getElementById('btn-apply-custom').addEventListener('click', () => {
+          const raw = document.getElementById('custom-input').value.trim();
+          const nums = raw.split(/[\s,]+/).map(Number).filter(n => !Number.isNaN(n) && n >= 0 && n <= 100);
+          if (nums.length < 3 || nums.length > 24) {
+            showToast('Enter between 3 and 24 valid marks (0–100), e.g., 78, 45, 92, 61, 88.');
+            return;
+          }
+          state.dataset = nums.map((mark, i) => ({ id: i + 1, roll: 'R' + (101 + i), mark }));
+          state.size = nums.length;
+          document.getElementById('size-slider').value = state.size;
+          document.getElementById('size-val').textContent = state.size;
+          rebuildFrames();
+          showToast(`Loaded ${nums.length} custom student marks.`);
+        });
+
+        // Benchmark controls
+        document.getElementById('btn-run-bench').addEventListener('click', runBenchmark);
+        document.getElementById('bench-scenario').addEventListener('change', runBenchmark);
+
+        // Viva expand/collapse all
+        document.getElementById('btn-toggle-all-viva').addEventListener('click', (e) => {
+          state.vivaAllOpen = !state.vivaAllOpen;
+          document.querySelectorAll('.viva-card').forEach(c => c.classList.toggle('open', state.vivaAllOpen));
+          e.target.textContent = state.vivaAllOpen ? 'Collapse All' : 'Expand All';
+        });
+
+        // Initial dataset & render
+        state.dataset = generateDataset(state.preset, state.size);
+        rebuildFrames();
+        renderViva();
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
